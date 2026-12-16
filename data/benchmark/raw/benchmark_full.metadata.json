@@ -1,0 +1,21 @@
+{
+  "seed": 42,
+  "python": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+  "os": "Windows-10-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+  "requests_version": "2.34.2",
+  "aiohttp_version": "3.14.5",
+  "sizes": [
+    100,
+    300,
+    500
+  ],
+  "workers": [
+    4,
+    8,
+    16
+  ],
+  "repeats": 10,
+  "warmup": 3,
+  "timeout_seconds": 10
+}
