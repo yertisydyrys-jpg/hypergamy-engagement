@@ -1,0 +1,5 @@
+isodate
+google-api-python-client
+
+# httplib2 uses PySocks for HTTPS proxy support.
+PySocks>=1.7.1

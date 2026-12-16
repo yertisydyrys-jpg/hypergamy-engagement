@@ -104,10 +104,18 @@ paste a credential into a command, file, chat or commit. Install the optional
 packages only in the environment used to collect videos.
 
 ```sh
-python -m pip install isodate google-api-python-client
+python -m pip install -r requirements-collect.txt
+python check_youtube_api.py
 python src/collect_youtube_api.py collect
-python src/collect_youtube_api.py report
 ```
+
+The standalone check uses `videos.list` and writes no files. Collection uses
+`search.list` and `videos.list` and prints a summary. Both read the key from
+the process environment and send it in the Google API header over HTTPS.
+If the variable is missing, they stop before contacting Google. The optional
+PySocks dependency enables proxy support for httplib2. Where a custom CA is
+required, set `SSL_CERT_FILE` to the trusted CA bundle and keep TLS verification
+enabled.
 
 1. Inspect the ignored `youtube_review_LOCAL.csv` at the project root. Keep
    UTF-8 CSV with its original header. Do not edit IDs, URLs or titles. Open each

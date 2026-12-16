@@ -1,9 +1,11 @@
 """Collect ranked YouTube candidates. Only the local reviewer assigns topics."""
 import argparse
 import csv
+import json
 import logging
 import os
 import re
+import ssl
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -46,6 +48,44 @@ def write_csv(path, fields, rows):
     temp.replace(path)
 
 
+def transport():
+    """Honor the environment proxy and its CA, and never forward the key on redirects."""
+    import httplib2
+    import socks  # noqa: F401 -- required for httplib2 to honor HTTPS_PROXY
+
+    ca = (os.environ.get("SSL_CERT_FILE") or os.environ.get("REQUESTS_CA_BUNDLE")
+          or ssl.get_default_verify_paths().cafile)
+    http = httplib2.Http(timeout=30, ca_certs=ca)
+    http.follow_redirects = False
+    return http
+
+
+def api_error(exc):
+    """Translate known API error codes without echoing the response, headers or URI."""
+    hints = {
+        "keyInvalid": "Replace the invalid key in the environment settings.",
+        "API_KEY_INVALID": "Replace the invalid key in the environment settings.",
+        "accessNotConfigured": "Enable YouTube Data API v3 in the key's Google Cloud project.",
+        "SERVICE_DISABLED": "Enable YouTube Data API v3 in the key's Google Cloud project.",
+        "quotaExceeded": "Daily quota exhausted. Wait for the quota reset.",
+        "dailyLimitExceeded": "Daily quota exhausted. Wait for the quota reset.",
+        "rateLimitExceeded": "Rate limited. Retry later.",
+        "ipRefererBlocked": "Check application restrictions for this runtime.",
+        "API_KEY_SERVICE_BLOCKED": "Check whether this key permits YouTube Data API v3.",
+        "API_KEY_IP_ADDRESS_BLOCKED": "Check allowed outbound IP addresses for this key.",
+        "API_KEY_HTTP_REFERRER_BLOCKED": "Check application restrictions for this runtime.",
+    }
+    status = exc.resp.status
+    try:
+        error = json.loads(exc.content)["error"]
+        for detail in error.get("details", []) + error.get("errors", []):
+            if detail.get("reason") in hints:
+                return f"HTTP {status}: {hints[detail['reason']]}"
+    except (ValueError, KeyError, TypeError, AttributeError):
+        pass
+    return f"HTTP {status}: YouTube request failed. Check API permissions and quota."
+
+
 def client():
     try:
         key = os.environ["YOUTUBE_API_KEY"].strip()
@@ -53,21 +93,37 @@ def client():
         key = ""
     if not key:
         raise SystemExit("YOUTUBE_API_KEY is missing. Collection stopped.")
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", key):
+        raise SystemExit("YOUTUBE_API_KEY must contain only the value, without quotes or assignment.")
     try:
-        import httplib2
         from googleapiclient.discovery import build
+        from googleapiclient.errors import HttpError
         import isodate  # noqa: F401
-    except ImportError:
-        raise SystemExit("Install the optional collection dependencies listed in README.md.") from None
 
-    # Use the packaged discovery document. Keep credentials out of URLs and diagnostics.
-    logging.disable(logging.CRITICAL)
-    api = build("youtube", "v3", http=httplib2.Http(timeout=30), static_discovery=True,
-                cache_discovery=False)
+        http = transport()
+        api = build("youtube", "v3", http=http, static_discovery=True, cache_discovery=False)
+    except ImportError:
+        raise SystemExit("Run python -m pip install -r requirements-collect.txt") from None
+    except Exception:
+        raise SystemExit("Cannot initialize YouTube client. Check dependencies and TLS settings.") from None
 
     def execute(request):
+        if not request.uri.startswith("https://youtube.googleapis.com/youtube/v3/"):
+            raise SystemExit("Unexpected YouTube endpoint. No request sent.")
+        disabled = logging.root.manager.disable
+        logging.disable(logging.CRITICAL)
         request.headers["X-Goog-Api-Key"] = key
-        return request.execute(num_retries=2)
+        try:
+            return request.execute(num_retries=2)
+        except HttpError as exc:
+            raise SystemExit(api_error(exc)) from None
+        except ssl.SSLError:
+            raise SystemExit("TLS verification failed. Check SSL_CERT_FILE and proxy CA.") from None
+        except Exception as exc:
+            raise SystemExit(f"YouTube request failed ({type(exc).__name__}). Check network and proxy.") from None
+        finally:
+            request.headers.pop("X-Goog-Api-Key", None)
+            logging.disable(disabled)
 
     return api, execute
 
@@ -135,7 +191,7 @@ def extend(api, execute, posts, skipped, review):
             items = {}
             if batch:
                 response = execute(api.videos().list(part="snippet,contentDetails,statistics,status",
-                                                     id=",".join(batch), maxResults=50))
+                                                     id=",".join(batch)))
                 items = {item["id"]: item for item in response.get("items", [])}
             today = datetime.now(timezone.utc).date()
             for rank, vid in new:
@@ -224,6 +280,8 @@ def main():
     else:
         api, execute = client()
         extend(api, execute, posts, skipped, review)
+        if args.action == "collect" and not posts and not skipped:
+            raise ReviewError("Both searches returned no items. No files written. Check API access.")
 
     posts.sort(key=lambda p: (QUERIES.index(p["search_query"]), int(p["position"])))
     skipped.sort(key=lambda p: (QUERIES.index(p["query"]), int(p["position"])))
@@ -236,6 +294,8 @@ def main():
     else:
         write_csv(REVIEW, REVIEW_FIELDS, review)
     report(posts, skipped)
+    if args.action != "finalize":
+        print(f"Review topics in {REVIEW.name}. The analysis input is unchanged.")
 
 
 if __name__ == "__main__":
