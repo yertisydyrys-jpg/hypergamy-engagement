@@ -1,15 +1,25 @@
-=== BENCHMARK EXPERIMENT LOG ===
+=== BENCHMARK EXPERIMENT LOG (real data) ===
 Experiment Name: hypergamy_cross_platform_engagement_benchmark
-Sample Records Processed: 10
-Alpha Significance Threshold: 0.05
+Posts in file: 104 | completeness (views, likes, comments): 97.1%
+Primary analysis: n_TikTok=78, n_Instagram=21  (views >= 100)
+Alpha: 0.05 | bootstrap resamples: 10000 | seed: 42
 ----------------------------------------
-PLATFORM MEAN LOG(ER_VIEW):
-  - Instagram Reels: -2.5446
-  - TikTok: -2.3853
-  - YouTube Long: -3.4657
+PLATFORM  mean log(ER_view) | SD | median ER (%)
+  - TikTok: -2.7236 | 1.0361 | 9.03%
+  - Instagram: -2.7051 | 0.2833 | 6.79%
 ----------------------------------------
-F-Statistic: 140.9877
-p-Value: 0.0000
-Eta-Squared (Effect Size): 0.9758
-H0 Rejected (p < alpha): True
-================================
+Welch F(1, 96.9) = 0.0196, p = 0.8890
+Eta-squared: 0.0001
+H0 rejected (p < alpha): False
+Mean difference (TikTok - Instagram), log scale: -0.0186, 95% bootstrap CI [-0.2777, 0.2377]
+Mann-Whitney U = 986.0, p = 0.1541, rank-biserial r = 0.204
+Brown-Forsythe test of equal spread: F = 10.153, p = 0.0019
+Kruskal-Wallis H = 2.0432, p = 0.1529, epsilon-squared = 0.0208
+Dunn-Bonferroni post-hoc: not applicable for k = 2
+----------------------------------------
+SENSITIVITY (Welch p | Mann-Whitney p | n TikTok / n Instagram):
+  - primary (complete cases, views >= 100): 0.8890 | 0.1541 | 78 / 21
+  - all complete cases (no view threshold): 0.4406 | 0.2140 | 80 / 21
+  - views >= 100 and age >= 7 days: 0.4436 | 0.2619 | 64 / 19
+  - views >= 100, drop 'Needs Content Review': 0.8246 | 0.1800 | 68 / 19
+========================================

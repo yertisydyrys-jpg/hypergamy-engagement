@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this repository, please cite it as below."
+title: "Algorithmic Amplification of Gender Discourses: Hypergamy Engagement Benchmark"
+type: software
+license: MIT
+repository-code: "https://github.com/yertisydyrys-jpg/hypergamy-engagement"
+version: "1.0.0"
+authors:
+  - family-names: Ydyrys
+    given-names: Yertis
+  - family-names: Tazhimuratov
+    given-names: Shokhriyor

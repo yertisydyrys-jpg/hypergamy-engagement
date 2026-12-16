@@ -1,175 +1,103 @@
 # Algorithmic Amplification of Gender Discourses: Hypergamy Engagement Benchmark
 
 **Authors:** Yertis Ydyrys and Tazhimuratov Shokhriyor
-**Repository:** `hypergamy-engagement` · **License:** MIT · **Track:** ML / AI · **Release:** `v1.0.0-task3`
+**Repository:** `hypergamy-engagement`
+**License:** MIT
 
-Research pipeline that evaluates algorithmic amplification and user engagement dynamics across
-**TikTok**, **Instagram Reels** and **YouTube Long-form** for gender/relationship (hypergamy) discourse.
-The quantitative core compares log-transformed engagement rates log(ER) across platform architectures;
-TASK 3 adds a reproducible benchmark of the data-collection pipeline itself (latency, throughput, error rate),
-its statistical analysis with bootstrap confidence intervals, and publication-ready figures.
+## Real engagement data
 
-> **Data provenance (please read).** The benchmark logs `data/raw/test_run.jsonl` and
-> `data/raw/load_sweep.jsonl` are **synthetic**: they were simulated with a fixed random seed by
-> [`src/generate_data.py`](src/generate_data.py) so that the whole TASK 3 pipeline (warm-up filtering,
-> statistics, figures) is reproducible from a clean clone. They are **not** measurements of real
-> TikTok / Instagram / YouTube infrastructure, so the numbers below demonstrate the analysis method, not
-> empirical findings. To use real collection logs, replace the files in `data/raw/` (same schema, see
-> [`data/raw/DATA_PROVENANCE.md`](data/raw/DATA_PROVENANCE.md)) and re-run the pipeline; all statistics and
-> figures are then recomputed automatically.
+`data/real/posts.csv` contains 104 public short videos collected for the hashtag `#hypergamy`
+and captured on 2026-12-15: 80 TikTok posts and 24 Instagram posts. The primary complete-case
+analysis keeps 78 TikTok and 21 Instagram posts with at least 100 views. YouTube is not present
+in the collected dataset.
 
----
+The primary outcome is `log((likes + comments) / views + 1e-5)`. The primary test is Welch's
+one-way ANOVA, equivalent to Welch's t-test for two platforms. The robustness block reports
+Mann-Whitney U, a percentile bootstrap confidence interval, Brown-Forsythe testing,
+Kruskal-Wallis, and Dunn-Bonferroni pairwise comparisons when at least three platforms are present.
 
-## Results & Discussion (TASK 3)
+Primary real-data results:
 
-**Setup.** Collection-pipeline latency of the **Baseline** (sequential collector) vs the **Proposed**
-(concurrent collector) on three platforms. Cold-start runs are discarded (12 warm-up runs per group), leaving
-150 evaluation runs per group. CI = percentile bootstrap 95% (10,000 resamples, seed 42).
+| Platform | n | Median ER | Mean log(ER) | SD log(ER) |
+| :--- | ---: | ---: | ---: | ---: |
+| TikTok | 78 | 9.03% | -2.7236 | 1.0361 |
+| Instagram | 21 | 6.79% | -2.7051 | 0.2833 |
 
-### Benchmark summary: Baseline vs Proposed
+- Welch `F(1, 96.9) = 0.0196`, `p = 0.8890`, `eta^2 = 0.0001`.
+- Mann-Whitney `p = 0.1541`; rank-biserial `r = 0.204`.
+- Mean difference (TikTok - Instagram): `-0.0186` log points, bootstrap 95% CI `[-0.2777, 0.2377]`.
+- Kruskal-Wallis and the current two-platform Dunn block are supplementary; Dunn comparisons are
+  not produced for `k = 2`.
+- All sensitivity Welch p-values remain between 0.4406 and 0.8890.
 
-| Platform | Method | Latency, ms (Mean ± SD) | Mean 95% CI, ms | Median (p25–p75), ms | p95, ms | p99, ms | Throughput, videos/s | Error rate |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| TikTok | Baseline (sequential) | 126.5 ± 23.2 | [122.7, 130.2] | 125.3 (112.6–139.2) | 167.8 | 188.4 | 42.0 | 0.0% |
-| TikTok | Proposed (concurrent) | 94.1 ± 18.0 | [91.3, 97.0] | 92.8 (82.2–107.0) | 124.5 | 134.0 | 60.1 | 0.7% |
-| Instagram Reels | Baseline (sequential) | 146.2 ± 26.4 | [142.0, 150.4] | 148.0 (128.9–160.7) | 191.8 | 204.5 | 37.4 | 0.7% |
-| Instagram Reels | Proposed (concurrent) | 106.6 ± 19.4 | [103.5, 109.6] | 108.0 (95.6–118.1) | 139.0 | 154.3 | 55.5 | 0.0% |
-| YouTube Long | Baseline (sequential) | 187.5 ± 32.2 | [182.3, 192.6] | 187.2 (164.9–207.6) | 241.8 | 251.5 | 30.1 | 2.0% |
-| YouTube Long | Proposed (concurrent) | 143.6 ± 25.7 | [139.4, 147.8] | 142.9 (125.7–159.3) | 189.0 | 205.5 | 44.6 | 2.0% |
+These data cannot test the original short-form-versus-YouTube hypothesis because YouTube was not
+collected. The hashtag-based scraper exports and manual topic selection are non-random, the groups
+are unbalanced (78 versus 21), and the snapshot captures one day; the results must not be generalized
+as representative of all hypergamy content or platform-level engagement.
 
-### Effect size: median latency reduction (Proposed vs Baseline)
+## Synthetic benchmark
 
-| Platform | Baseline median, ms | Proposed median, ms | Reduction | 95% bootstrap CI |
-| :--- | :--- | :--- | :--- | :--- |
-| TikTok | 125.3 | 92.8 | **25.9%** | [21.3%, 29.5%] |
-| Instagram Reels | 148.0 | 108.0 | **27.0%** | [23.6%, 30.6%] |
-| YouTube Long | 187.2 | 142.9 | **23.7%** | [20.7%, 27.5%] |
+The latency benchmark remains synthetic and is generated with a fixed seed. It measures the
+Baseline and Proposed collection pipelines and does not represent real platform infrastructure.
+All benchmark outputs are reproducible through the scripts below.
 
-![Latency vs offered load](reports/figures/fig1_latency_vs_load.png)
+## Repository structure
 
-*Figure 1. Mean pipeline latency vs offered load (log–log axes). Shaded bands and error bars show the 95% bootstrap
-CI; series differ by colour (colorblind-safe palette), marker and line style.*
-
-![Latency distribution](reports/figures/fig2_distribution_boxplot.png)
-
-*Figure 2. Per-run latency distribution (evaluation phase). Black error bars are the 95% bootstrap CI of each
-median; series also differ by hatch pattern for monochrome printing.*
-
-**Discussion.**
-
-- **Warm-up filtering matters.** Cold-start runs are 2.8–3.4× slower than steady state; including them would
-  inflate every statistic, so they are removed before aggregation.
-- **The Proposed collector is faster.** It cuts the median latency by 23.7–27.0% on every platform, and the
-  95% bootstrap CI of the reduction excludes 0 in all three cases, so the gain is not sampling noise.
-- **The gap widens under load.** On YouTube Long the Baseline mean grows from 123 ms at 10 requests/s to
-  739 ms at 160 requests/s, while the Proposed collector grows from 88 ms to
-  201 ms (Figure 1; the log scale is needed because values span more than an order of magnitude).
-- **Guardrails hold.** The error rate stays below the 5% guardrail in every group (at most
-  2.0% in the main benchmark and 2.5% in any load-sweep cell), and data completeness is 100%.
-- **Limitation.** The logs are simulated, so these results show that the pipeline works, not how real platforms behave.
-
-Full percentiles and CIs (median, p95, p99, error-rate Wilson interval) are in
-[`data/processed/metrics_summary.csv`](data/processed/metrics_summary.csv); the notebook
-[`notebooks/01_data_analysis.ipynb`](notebooks/01_data_analysis.ipynb) shows every step with saved outputs.
-A short written report is in [`reports/report.md`](reports/report.md).
-
----
-
-## Domain Model
-
-Formal ML artifact (cross-entropy + weight-decay loss, target metrics, bootstrap / Wilson / effect-size
-definitions, guardrails and a full notation table): → **[docs/domain_model.md](docs/domain_model.md)**
-
-Where metrics are collected in the system:
-
-```mermaid
-flowchart LR
-    subgraph PIPE["Collection pipeline (system under test)"]
-        A["API client<br/>TikTok / Meta / YouTube"] --> B["Batch collector"]
-        B --> C["Engagement aggregator<br/>ER_view and log ER"]
-    end
-    B -. "measure: latency_ms, throughput, error<br/>(phase = warmup or eval)" .-> M[("test_run.jsonl<br/>load_sweep.jsonl")]
-    M --> V["validate_raw()<br/>completeness >= 95%"]
-    V --> W["filter_warmup()"]
-    W --> S["summarize(), compare_methods()<br/>bootstrap 95% CI, Wilson CI"]
-    S --> R[("metrics_summary.csv<br/>method_comparison.csv<br/>load_sweep_summary.csv")]
-    R --> F["visualize.py<br/>reports/figures (pdf + png)"]
-    C --> G["ANOVA on log ER<br/>eta-squared"]
-```
-
----
-
-## Repository Structure
-
-```
+```text
 hypergamy-engagement/
 ├── data/
-│   ├── raw/
-│   │   ├── test_run.jsonl            # raw benchmark runs (warm-up + eval), synthetic
-│   │   ├── load_sweep.jsonl          # raw runs at several offered loads, synthetic
-│   │   └── DATA_PROVENANCE.md        # schema + provenance of the raw logs
-│   ├── processed/
-│   │   ├── metrics_summary.csv       # cleaned and aggregated metrics
-│   │   ├── method_comparison.csv     # Baseline vs Proposed effect sizes
-│   │   ├── load_sweep_summary.csv    # latency vs load with 95% CI
-│   │   └── warmup_report.csv         # size of the cold-start effect
-│   └── sample/sample.csv             # micro dataset for the engagement test (RQ2)
+│   ├── raw/                         # synthetic benchmark logs
+│   ├── processed/                   # benchmark and real-data summaries
+│   └── real/
+│       ├── posts.csv                # 104 real public posts
+│       └── DATA_PROVENANCE.md
 ├── docs/
-│   ├── domain_model.md               # LaTeX loss / metrics / notation + component diagram
-│   └── METHODOLOGY_PASSPORT.md       # methodology card
-├── notebooks/01_data_analysis.ipynb  # executed notebook (Restart & Run All)
-├── reports/
-│   ├── report.md                     # short written report
-│   └── figures/                      # fig1_latency_vs_load, fig2_distribution_boxplot (.pdf + .png)
+│   ├── domain_model.md
+│   └── METHODOLOGY_PASSPORT.md
+├── reports/figures/
 ├── src/
-│   ├── generate_data.py              # seeded generator of the synthetic raw logs
-│   ├── process_data.py               # validation, warm-up filter, statistics, bootstrap CI
-│   ├── visualize.py                  # figures (vector pdf + 300 dpi png)
-│   └── main.py                       # engagement-rate test on the sample dataset (RQ2)
+│   ├── main.py                      # real engagement statistical analysis
+│   ├── prepare_real_data.py
+│   ├── process_data.py
+│   └── visualize.py
+├── tests/test_pipeline.py
 ├── configs/config.yaml
-├── Dockerfile · requirements.txt · .gitignore · .dockerignore
-└── README.md
+├── Dockerfile
+└── requirements.txt
 ```
 
 ## Reproduce
 
 ```bash
-# Option A: Docker (recommended)
+pip install -r requirements.txt
+pytest -q
+python src/main.py
+python src/process_data.py
+python src/visualize.py
+```
+
+Docker:
+
+```bash
 docker build -t hypergamy-benchmark .
 docker run --rm hypergamy-benchmark
-
-# Option B: local Python 3.11
-pip install -r requirements.txt
-python src/main.py          # engagement-rate hypothesis test on the sample data -> results/log.txt
-python src/process_data.py  # validation + warm-up filter + statistics -> data/processed/*.csv
-python src/visualize.py     # figures -> reports/figures/ (pdf + png)
-
-# Notebook: Kernel -> Restart & Run All
-jupyter nbconvert --to notebook --execute --inplace notebooks/01_data_analysis.ipynb
 ```
 
-To regenerate the synthetic logs from scratch: `python src/generate_data.py` (seed 42; output is bit-for-bit identical).
+## Statistical methods
 
-## Research Questions
+- Welch ANOVA on `log(ER_view + 1e-5)` for the primary comparison.
+- Bootstrap 95% CI of the mean log-engagement difference, 10,000 resamples, seed 42.
+- Mann-Whitney U and Brown-Forsythe tests as robustness checks.
+- Kruskal-Wallis for k platforms, with epsilon-squared
+  `H(n + 1)/(n^2 - 1)`.
+- Dunn pairwise comparisons with average ranks, tie correction, and Bonferroni adjustment
+  for `k >= 3`. For `k = 2`, Mann-Whitney is the pairwise nonparametric result.
 
-- **RQ1 (Qualitative/NLP):** What dominant narrative triggers and sentiment patterns characterize viral hypergamy content?
-- **RQ2 (Quantitative core):** How do recommendation feed architectures (short-form algorithmic feeds vs long-form content)
-  influence the engagement rate log(ER) for hypergamy discourse?
+## Research questions
 
-## Citation & Academic References
-
-```
-@article{ging2019alphas,
-  title={Alphas, betas, and incels: Theorizing the male red pill online},
-  author={Ging, Debbie},
-  journal={Feminist Media Studies},
-  volume={19},
-  number={5},
-  pages={638--657},
-  year={2019}
-}
-```
+- **RQ1:** What dominant narrative triggers and sentiment patterns characterize viral hypergamy content?
+- **RQ2:** How does engagement differ across available platform feeds for real hypergamy content?
 
 ## License
 
-Distributed under the MIT License. See `LICENSE` for details.
+Distributed under the MIT License. See `LICENSE`.

@@ -65,3 +65,22 @@ Median latency reduction of the Proposed collector:
 Python 3.11, pinned `requirements.txt`, Docker image, fixed seeds (42), an executed notebook
 (`notebooks/01_data_analysis.ipynb`, Restart & Run All) and figures exported as vector `.pdf` and 300-DPI `.png`
 in `reports/figures/`. Under the pinned library versions the processed CSV files are bit-for-bit identical.
+
+## 6. Real engagement data
+
+The real-data RQ2 analysis uses 104 public TikTok and Instagram posts captured on 2026-12-15:
+80 TikTok and 24 Instagram. The primary complete-case rule keeps 78 TikTok posts and 21 Instagram posts
+with at least 100 views.
+
+| Platform | n | Median ER | Mean log(ER) | SD log(ER) |
+| :--- | ---: | ---: | ---: | ---: |
+| TikTok | 78 | 9.03% | -2.7236 | 1.0361 |
+| Instagram | 21 | 6.79% | -2.7051 | 0.2833 |
+
+The Welch test gives `F(1, 96.9) = 0.0196`, `p = 0.8890`, and `eta^2 = 0.0001`.
+The mean log-ER difference (TikTok - Instagram) is `-0.0186`, with bootstrap 95% CI `[-0.2777, 0.2377]`.
+Mann-Whitney gives `p = 0.1541` and rank-biserial `r = 0.204`; Brown-Forsythe gives
+`F = 10.153`, `p = 0.0019`; Kruskal-Wallis gives `H = 2.0432`, `p = 0.1529`.
+Sensitivity Welch p-values are `0.4406`, `0.4436`, and `0.8246`.
+
+YouTube was not collected, so these results do not test the original short-form-versus-YouTube hypothesis.

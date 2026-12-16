@@ -59,12 +59,18 @@ $$
 \quad \varepsilon = 10^{-5}
 $$
 
-One-way ANOVA (or Welch's) on $\log(\text{ER})$ across the $K=3$ platforms, with
-effect size
+One-way Kruskal-Wallis test on $\log(\text{ER})$ across the $K=3$ platforms, supplemented by
+pairwise Dunn-style comparisons with Bonferroni correction. The rank-based effect size is
+epsilon-squared:
 
 $$
-\eta^2 = \frac{SS_{\text{between}}}{SS_{\text{total}}}, \qquad \alpha = 0.05 .
+H,
+\qquad
+\varepsilon^2 = \max\left(0,\frac{H-K+1}{N-K}\right),
+\qquad \alpha = 0.05,
 $$
+
+where $N$ is the number of valid posts and $H$ is the Kruskal-Wallis statistic.
 
 ---
 
@@ -167,7 +173,8 @@ so that $\mathbb{E}[\xi]=1$. Latency therefore diverges as $\rho \to 1$, which i
 | $\mathbb{1}[\cdot]$ | indicator | 1 if the condition holds, 0 otherwise |
 | $\varepsilon$ | scalar | Log-transform smoothing constant, $10^{-5}$ |
 | $K$ | int | Number of compared platforms ($K=3$) |
-| $\eta^2$ | $[0,1]$ | Eta-squared effect size of the platform factor |
+| $H$ | scalar | Kruskal-Wallis rank test statistic |
+| $\varepsilon^2$ | $[0,1]$ | Rank-based epsilon-squared effect size |
 | $\alpha$ | scalar | Significance level, $0.05$ |
 | $\ell_r$ | ms | Wall-clock latency of pipeline run $r$ |
 | $t_r$ | videos/s | Throughput of pipeline run $r$ |
@@ -204,7 +211,7 @@ flowchart LR
     W --> S["summarize(), compare_methods()<br/>bootstrap 95% CI, Wilson CI"]
     S --> R[("metrics_summary.csv<br/>method_comparison.csv<br/>load_sweep_summary.csv")]
     R --> F["visualize.py<br/>reports/figures (pdf + png)"]
-    C --> G["ANOVA on log ER<br/>eta-squared"]
+    C --> G["Kruskal-Wallis on log ER<br/>epsilon-squared"]
 ```
 
 *Warm-up runs (cold start) are tagged at the API client / batch collector

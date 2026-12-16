@@ -30,6 +30,14 @@ data/raw/*
 # Environment & API keys / secrets
 .env
 .env.local
+# Real API credentials
+.env
+.env.*
+*.key
+credentials.json
+
+# Real/private research exports
+/data/real/*.json
 
 # OS-generated files
 .DS_Store
