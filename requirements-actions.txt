@@ -1,0 +1,2 @@
+# Private exchange between the Actions runner and the local review session.
+PyNaCl==1.6.2

@@ -58,3 +58,12 @@ Status: planned. No YouTube observations have been added to the analysis.
   alter `posts.csv`. Report actual counts, shortfalls, missing fields, excluded
   durations and off-topic exclusions. The later snapshot, ranked searches and
   human topic judgements limit comparisons with the earlier exports.
+
+### Transport and review
+
+The optional Actions route implements the same order and inclusion rules.
+The runner encrypts candidates, exclusions and local review rows in memory.
+Only the encrypted archive is uploaded. For refill the local client supplies
+prior counts and ordered video ID fingerprints. The runner validates the
+prefix before measuring any new candidates for that query. Previous counts
+and review decisions remain on the reviewing machine.

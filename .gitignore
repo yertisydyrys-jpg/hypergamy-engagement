@@ -47,3 +47,6 @@ youtube_review_LOCAL.csv
 /data/real/youtube_skipped.csv
 /data/real/youtube_posts.csv
 *.csv.tmp
+
+# Short-lived encrypted Actions artifact
+/youtube.sealed

@@ -1,6 +1,7 @@
 """Collect ranked YouTube candidates. Only the local reviewer assigns topics."""
 import argparse
 import csv
+import hashlib
 import json
 import logging
 import os
@@ -163,13 +164,30 @@ def candidate(item, query, position, today):
     return post, dict(video_id=item["id"], url=url, title=title, topic="")
 
 
-def extend(api, execute, posts, skipped, review):
-    """Replay prior ranks before filling vacancies. Do not remeasure reviewed posts."""
-    seen = {r["video_id"] for r in posts + skipped}
+def fingerprint(video_id):
+    return hashlib.sha256(video_id.encode("ascii")).hexdigest()[:32]
+
+
+def history(posts, skipped):
+    """Keep public dispatch inputs free of titles, URLs, labels and raw video IDs."""
+    result = {}
     for query in QUERIES:
-        count = sum(p["search_query"] == query for p in posts)
-        previous = {int(p["position"]): p["video_id"] for p in posts + skipped
-                    if p.get("search_query", p.get("query")) == query}
+        selected = [p for p in posts if p["search_query"] == query]
+        rows = selected + [s for s in skipped if s["query"] == query]
+        rows.sort(key=lambda row: int(row["position"]))
+        if any(int(row["position"]) != i for i, row in enumerate(rows, 1)):
+            raise ReviewError("Missing or duplicate rank. Restore the previous collection.")
+        result[query] = [len(selected), [fingerprint(row["video_id"]) for row in rows]]
+    return result
+
+
+def extend(api, execute, posts, skipped, review, prior=None):
+    """Replay prior ranks before filling vacancies. Do not remeasure reviewed posts."""
+    if prior is None:
+        prior = history(posts, skipped)
+    seen = {digest for _, ranks in prior.values() for digest in ranks}
+    for query in QUERIES:
+        count, previous = prior[query]
         position = 0
         token = None
         tokens = set()
@@ -183,11 +201,11 @@ def extend(api, execute, posts, skipped, review):
             for video_id in ids:
                 position += 1
                 if position <= len(previous):
-                    if previous.get(position) != video_id:
+                    if previous[position - 1] != fingerprint(video_id):
                         raise ReviewError("Search order changed. Prior files have been preserved.")
                 else:
                     new.append((position, video_id))
-            batch = list(dict.fromkeys(v for _, v in new if v not in seen))
+            batch = list(dict.fromkeys(v for _, v in new if fingerprint(v) not in seen))
             items = {}
             if batch:
                 response = execute(api.videos().list(part="snippet,contentDetails,statistics,status",
@@ -197,11 +215,11 @@ def extend(api, execute, posts, skipped, review):
             for rank, vid in new:
                 if count == TARGET:
                     break
-                if vid in seen:
+                if fingerprint(vid) in seen:
                     post, detail = None, "duplicate"
                 else:
                     post, detail = candidate(items.get(vid), query, rank, today)
-                seen.add(vid)
+                seen.add(fingerprint(vid))
                 if post is None:
                     skipped.append(dict(position=rank, query=query, video_id=vid, reason=detail))
                 else:
@@ -257,20 +275,23 @@ def report(posts, skipped):
         print(f"Skipped {name}: {reasons[name]}")
 
 
+def prepare(action):
+    if action != "report" and FINAL.exists():
+        raise ReviewError("Final export already exists. Refusing to overwrite it.")
+    if action == "collect":
+        if any(p.exists() for p in (CANDIDATES, SKIPPED, REVIEW)):
+            raise ReviewError("Prior collection exists. Use report or refill.")
+        return [], [], []
+    return load_review(require_complete=action != "report")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("collect", "report", "refill", "finalize"))
     parser.add_argument("--confirm-review", action="store_true")
     args = parser.parse_args()
 
-    if args.action != "report" and FINAL.exists():
-        raise ReviewError("Final export already exists. Refusing to overwrite it.")
-    if args.action == "collect":
-        if any(p.exists() for p in (CANDIDATES, SKIPPED, REVIEW)):
-            raise ReviewError("Prior collection exists. Use report or refill.")
-        posts, skipped, review = [], [], []
-    else:
-        posts, skipped, review = load_review(require_complete=args.action != "report")
+    posts, skipped, review = prepare(args.action)
     if args.action == "report":
         report(posts, skipped)
         return
@@ -280,21 +301,25 @@ def main():
     else:
         api, execute = client()
         extend(api, execute, posts, skipped, review)
-        if args.action == "collect" and not posts and not skipped:
-            raise ReviewError("Both searches returned no items. No files written. Check API access.")
+    save(args.action, posts, skipped, review)
 
+
+def save(action, posts, skipped, review):
+    if action == "collect" and not posts and not skipped:
+        raise ReviewError("Both searches returned no items. No files written. Check API access.")
+    DATA.mkdir(parents=True, exist_ok=True)
     posts.sort(key=lambda p: (QUERIES.index(p["search_query"]), int(p["position"])))
     skipped.sort(key=lambda p: (QUERIES.index(p["query"]), int(p["position"])))
     for index, post in enumerate(posts, 1):
         post["post_id"] = f"yt{index:03d}"
     write_csv(CANDIDATES, POST_FIELDS + ("position", "video_id"), posts)
     write_csv(SKIPPED, RANK_FIELDS + ("reason",), skipped)
-    if args.action == "finalize":
+    if action == "finalize":
         write_csv(FINAL, POST_FIELDS, [{field: p[field] for field in POST_FIELDS} for p in posts])
     else:
         write_csv(REVIEW, REVIEW_FIELDS, review)
     report(posts, skipped)
-    if args.action != "finalize":
+    if action != "finalize":
         print(f"Review topics in {REVIEW.name}. The analysis input is unchanged.")
 
 
