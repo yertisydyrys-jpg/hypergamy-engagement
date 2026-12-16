@@ -10,3 +10,8 @@ venv/
 .vscode/
 .ipynb_checkpoints/
 results/
+
+**/*.xlsx
+**/*.xls
+**/youtube_review_LOCAL.csv
+.env*

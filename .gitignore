@@ -42,3 +42,8 @@ credentials.json
 # OS-generated files
 .DS_Store
 Thumbs.db
+
+# Private spreadsheet exports and local topic review
+*.xlsx
+*.xls
+youtube_review_LOCAL.csv
