@@ -1,0 +1,2 @@
+f_statistic,df1,df2,p_value,eta_squared,hypothesis_rejected,bf_stat,bf_p,mwu_u,mwu_p,rank_biserial,mean_diff,diff_ci_low,diff_ci_high,kruskal_p
+0.01958434108,1,96.92568848,0.8889945819,6.76193737e-05,False,10.15323271,0.001938357953,986,0.1541258573,0.2039072039,-0.01855834798,-0.2776559451,0.2377050489,0.1528927326

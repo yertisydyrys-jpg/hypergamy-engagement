@@ -1,25 +1,74 @@
-=== BENCHMARK EXPERIMENT LOG (real data) ===
-Experiment Name: hypergamy_cross_platform_engagement_benchmark
-Posts in file: 104 | completeness (views, likes, comments): 97.1%
-Primary analysis: n_TikTok=78, n_Instagram=21  (views >= 100)
-Alpha: 0.05 | bootstrap resamples: 10000 | seed: 42
-----------------------------------------
-PLATFORM  mean log(ER_view) | SD | median ER (%)
-  - TikTok: -2.7236 | 1.0361 | 9.03%
-  - Instagram: -2.7051 | 0.2833 | 6.79%
-----------------------------------------
-Welch F(1, 96.9) = 0.0196, p = 0.8890
-Eta-squared: 0.0001
-H0 rejected (p < alpha): False
-Mean difference (TikTok - Instagram), log scale: -0.0186, 95% bootstrap CI [-0.2777, 0.2377]
-Mann-Whitney U = 986.0, p = 0.1541, rank-biserial r = 0.204
-Brown-Forsythe test of equal spread: F = 10.153, p = 0.0019
-Kruskal-Wallis H = 2.0432, p = 0.1529, epsilon-squared = 0.0208
-Dunn-Bonferroni post-hoc: not applicable for k = 2
-----------------------------------------
-SENSITIVITY (Welch p | Mann-Whitney p | n TikTok / n Instagram):
-  - primary (complete cases, views >= 100): 0.8890 | 0.1541 | 78 / 21
-  - all complete cases (no view threshold): 0.4406 | 0.2140 | 80 / 21
-  - views >= 100 and age >= 7 days: 0.4436 | 0.2619 | 64 / 19
-  - views >= 100, drop 'Needs Content Review': 0.8246 | 0.1800 | 68 / 19
-========================================
+Real data; alpha=.05; bootstrap=10000; seed=42; percentile 95% CI; H1 Bonferroni family of two.
+real_engagement_summary
+ platform  n  median_views  median_er_pct  mean_log_er  sd_log_er  median_log_er       scenario
+   TikTok 78        203300       9.033925   -2.7236139  1.0361091     -2.4040762        primary
+Instagram 21        190891      6.7876565   -2.7050555  0.2833426     -2.6899171        primary
+  YouTube 47         12651      3.3621868   -3.4308344 0.56756027     -3.3922812        primary
+   TikTok 80        200450      8.8941756   -2.8368792   1.418507     -2.4197454   all_complete
+Instagram 21        190891      6.7876565   -2.7050555  0.2833426     -2.6899171   all_complete
+  YouTube 49         12466      3.2258065   -3.4463853 0.56524708     -3.4336773   all_complete
+   TikTok 64        374700      8.8009901   -2.8122002   1.062866     -2.4304734          age_7
+Instagram 19        190891      6.8716094   -2.6972154 0.29739637     -2.6776263          age_7
+  YouTube 46       12558.5      3.2939966   -3.4399234 0.57036312     -3.4129792          age_7
+   TikTok 68        200450      8.8941756    -2.766411  1.0606777     -2.4197454 exclude_review
+Instagram 19        189643      6.5375547   -2.7344416 0.28001518      -2.727454 exclude_review
+  YouTube 47         12651      3.3621868   -3.4308344 0.56756027     -3.3922812 exclude_review
+real_sensitivity
+      scenario  n_tiktok  n_instagram  n_youtube   welch_F  df1       df2       welch_p  eta_squared  kruskal_h     kruskal_p  epsilon_squared      bf_F          bf_p  h1_supported
+       primary        78           21         47 26.265262    2 88.157236 1.1274914e-09   0.13995265  32.641317 8.1663503e-08       0.22511253 8.5445858 0.00031235377          True
+  all_complete        80           21         49 26.740717    2 92.880497 6.7279652e-10   0.07212495  32.845894 7.3723299e-08       0.22044224 5.9406543  0.0033034876          True
+         age_7        64           19         46 24.103194    2 77.956954 7.0867211e-09   0.12821721  27.645604 9.9273508e-07       0.21598128  7.313664 0.00098844308          True
+exclude_review        68           19         47 23.272356    2 81.238697  1.022601e-08   0.13068122   29.64576 3.6517838e-07       0.22290045 8.3393554 0.00038989522          True
+real_dunn_bonferroni
+      scenario platform_a platform_b  z_statistic   raw_p_value  bonferroni_p_value  significant  rank_biserial
+       primary     TikTok  Instagram   0.46435234    0.64239533                   1        False      0.2039072
+       primary     TikTok    YouTube    5.5936938 2.2228881e-08       6.6686644e-08         True     0.53682488
+       primary  Instagram    YouTube    3.5002296  0.0004648575        0.0013945725         True     0.76089159
+  all_complete     TikTok  Instagram    0.2794461     0.7799025                   1        False     0.17738095
+  all_complete     TikTok    YouTube    5.5721543 2.5160839e-08       7.5482518e-08         True     0.52653061
+  all_complete  Instagram    YouTube    3.6128509 0.00030284889       0.00090854667         True     0.77065112
+         age_7     TikTok  Instagram   0.13076446    0.89596164                   1        False     0.17105263
+         age_7     TikTok    YouTube    5.0388256 4.6839715e-07       1.4051914e-06         True     0.50203804
+         age_7  Instagram    YouTube    3.4462683 0.00056838573        0.0017051572         True     0.75514874
+exclude_review     TikTok  Instagram   0.34108563    0.73303912                   1        False     0.20278638
+exclude_review     TikTok    YouTube     5.287821 1.2378202e-07       3.7134605e-07         True     0.52002503
+exclude_review  Instagram    YouTube    3.3640016 0.00076821109        0.0023046333         True     0.74916013
+real_h1_comparisons
+      scenario platform_a platform_b         t        df  mean_diff   hedges_g  bootstrap_low  bootstrap_high  simultaneous_lower             p    adjusted_p  supported
+       primary     TikTok    YouTube 4.9254288 122.09961 0.70722057 0.78956953     0.42393955      0.98204083          0.42298089 1.3359266e-06 2.6718531e-06       True
+       primary  Instagram    YouTube 7.0240157 65.066756 0.72577892  1.4383429     0.51982713      0.92634173          0.51942226  7.829548e-10 1.5659096e-09       True
+  all_complete     TikTok    YouTube 3.4248115 112.79352 0.60950602 0.51719874     0.23506555      0.93779245          0.25691281 0.00042937357 0.00085874714       True
+  all_complete  Instagram    YouTube 7.2891643 66.183492 0.74132974  1.4687598     0.54816421      0.93317297           0.5382837 2.4390817e-10 4.8781633e-10       True
+         age_7     TikTok    YouTube 3.9922195 100.91611 0.62772318 0.69932574     0.31360139      0.92061703          0.31580484 6.2173105e-05 0.00012434621       True
+         age_7  Instagram    YouTube 6.8584219 59.399012 0.74270801  1.4457456     0.53164787      0.94578919           0.5260479  2.278815e-09   4.55763e-09       True
+exclude_review     TikTok    YouTube 4.3436225 107.21062 0.66442347 0.73874388     0.36036037       0.9534221          0.36119444 1.5964518e-05 3.1929036e-05       True
+exclude_review  Instagram    YouTube 6.6457443 61.288068 0.69639281  1.3666508     0.49058755      0.89383593           0.4868766 4.6022662e-09 9.2045325e-09       True
+real_bootstrap_ci
+      scenario  platform        metric        low       high
+       primary    TikTok   mean_log_er -2.9572514 -2.5024845
+       primary    TikTok median_er_pct  6.7020785   11.06106
+       primary Instagram   mean_log_er  -2.826629 -2.5894874
+       primary Instagram median_er_pct   6.043956  7.9582032
+       primary   YouTube   mean_log_er -3.5892572 -3.2709852
+       primary   YouTube median_er_pct  2.8161237   3.746802
+  all_complete    TikTok   mean_log_er  -3.173222 -2.5533831
+  all_complete    TikTok median_er_pct  6.6599232  10.995974
+  all_complete Instagram   mean_log_er  -2.826629 -2.5894874
+  all_complete Instagram median_er_pct   6.043956  7.9582032
+  all_complete   YouTube   mean_log_er -3.6007845 -3.2911646
+  all_complete   YouTube median_er_pct  2.8161237   3.746802
+         age_7    TikTok   mean_log_er -3.0834635 -2.5661237
+         age_7    TikTok median_er_pct  6.6597111    11.0194
+         age_7 Instagram   mean_log_er -2.8309846 -2.5757329
+         age_7 Instagram median_er_pct  5.8954545  8.3287326
+         age_7   YouTube   mean_log_er -3.6043944  -3.275174
+         age_7   YouTube median_er_pct  2.8161237   3.746802
+exclude_review    TikTok   mean_log_er -3.0281358 -2.5255004
+exclude_review    TikTok median_er_pct  6.6514416  11.158127
+exclude_review Instagram   mean_log_er -2.8585421  -2.613898
+exclude_review Instagram median_er_pct  5.8954545  7.7781983
+exclude_review   YouTube   mean_log_er -3.5892572 -3.2709852
+exclude_review   YouTube median_er_pct  2.8161237   3.746802
+real_legacy
+ f_statistic  df1       df2    p_value   eta_squared  hypothesis_rejected   bf_stat        bf_p  mwu_u      mwu_p  rank_biserial    mean_diff  diff_ci_low  diff_ci_high  kruskal_p
+ 0.019584341    1 96.925688 0.88899458 6.7619374e-05                False 10.153233 0.001938358    986 0.15412586      0.2039072 -0.018558348  -0.27765595    0.23770505 0.15289273

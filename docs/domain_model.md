@@ -1,3 +1,9 @@
+# Current three-platform protocol
+
+See [README](../README.md) and [provenance](../data/real/DATA_PROVENANCE.md) for current methods and results. Schema adds optional duration_sec and note; YouTube topic is blank. The following historical documentation is retained for audit only and does not describe the current sample.
+
+---
+
 # Engagement and exposure
 
 The unit of analysis is a public video at one observation time. Platform is a

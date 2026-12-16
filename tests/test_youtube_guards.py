@@ -18,11 +18,12 @@ def test_review_columns_not_in_export():
     assert not {"title", "channel", "description", "video_id", "position"} & set(collector.POST_FIELDS)
     with (collector.DATA / "posts.csv").open(encoding="utf-8") as stream:
         fields = tuple(stream.readline().strip().split(","))
-    assert collector.POST_FIELDS == fields + ("duration_sec", "note")
+    assert collector.POST_FIELDS == fields
 
 
 def test_existing_review_blocks_recollection(tmp_path, monkeypatch):
     monkeypatch.setattr(collector, "REVIEW", tmp_path / "review.csv")
+    monkeypatch.setattr(collector, "FINAL", tmp_path / "final.csv")
     collector.REVIEW.touch()
     monkeypatch.setattr(sys, "argv", ["collect_youtube_api.py", "collect"])
     with pytest.raises(collector.ReviewError, match="Prior collection"):

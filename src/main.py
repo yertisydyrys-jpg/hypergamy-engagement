@@ -114,6 +114,7 @@ def run_hypothesis_test(df, platforms, alpha=0.05, n_boot=10000, seed=42):
     groups = [df.loc[df["platform"] == p, "log_er_view"].values for p in platforms]
     f_stat, p_val, df1, df2 = welch_anova(groups)
 
+    df = df[df.platform.isin(platforms)]
     all_data = df["log_er_view"].values
     grand = all_data.mean()
     ss_total = np.sum((all_data - grand) ** 2)
@@ -138,6 +139,8 @@ def run_hypothesis_test(df, platforms, alpha=0.05, n_boot=10000, seed=42):
             "diff_ci_low": lo, "diff_ci_high": hi,
         })
 
+    bf = stats.levene(*groups, center="median")
+    res.update(bf_stat=float(bf.statistic), bf_p=float(bf.pvalue))
     res["kruskal"] = kruskal_wallis(df, platforms)
     res["dunn"] = dunn_bonferroni(df, platforms) if len(platforms) >= 3 else []
     return res
@@ -160,114 +163,8 @@ def describe(df, platforms):
 
 
 def main():
-    config = load_config()
-    paths = config["paths"]
-    dp = config["data_processing"]
-    exp = config["experiment"]
-    platforms = [p for p in dp["platforms"] if p in pd.read_csv(paths["real_data"], usecols=["platform"])["platform"].unique()]
-    alpha = exp["alpha"]
-    eps = dp["epsilon"]
-    n_boot = exp["n_bootstrap"]
-    seed = exp["random_seed"]
-
-    raw = pd.read_csv(paths["real_data"])
-    comp = completeness(raw)
-    if comp < dp["completeness_guardrail"]:
-        raise ValueError(f"Data completeness {comp:.1%} below guardrail")
-
-    scenarios = {
-        "primary (complete cases, views >= %d)" % dp["min_views"]: {"min_views": dp["min_views"]},
-        "all complete cases (no view threshold)": {},
-        "views >= %d and age >= %d days" % (dp["min_views"], dp["min_age_days"]):
-            {"min_views": dp["min_views"], "min_age_days": dp["min_age_days"]},
-        "views >= %d, drop 'Needs Content Review'" % dp["min_views"]:
-            {"min_views": dp["min_views"], "drop_unreviewed": True},
-    }
-    sens_rows = []
-    primary_df = None
-    primary_res = None
-    for i, (name, kw) in enumerate(scenarios.items()):
-        d = calculate_metrics(select(raw, **kw), eps)
-        scenario_platforms = [p for p in platforms if p in set(d["platform"])]
-        r = run_hypothesis_test(d, scenario_platforms, alpha, n_boot, seed)
-        sens_rows.append({
-            "scenario": name,
-            "n_tiktok": r["n"][0],
-            "n_instagram": r["n"][1] if len(r["n"]) > 1 else 0,
-            "welch_F": r["f_statistic"],
-            "welch_p": r["p_value"],
-            "eta_squared": r["eta_squared"],
-            "mwu_p": r["mwu_p"] if len(r["n"]) == 2 else float("nan"),
-            "mean_diff_log_er": r["mean_diff"] if len(r["n"]) == 2 else float("nan"),
-            "diff_ci_low": r["diff_ci_low"] if len(r["n"]) == 2 else float("nan"),
-            "diff_ci_high": r["diff_ci_high"] if len(r["n"]) == 2 else float("nan"),
-        })
-        if i == 0:
-            primary_df, primary_res = d, r
-
-    summary = describe(primary_df, platforms)
-    kw = primary_res["kruskal"]
-    summary["kruskal_h"] = kw["h_statistic"]
-    summary["kruskal_p"] = kw["p_value"]
-    summary["epsilon_squared"] = kw["epsilon_squared"]
-
-    sens = pd.DataFrame(sens_rows)
-    for key in ("summary_output", "sensitivity_output", "log_output"):
-        os.makedirs(os.path.dirname(paths[key]), exist_ok=True)
-    summary.to_csv(paths["summary_output"], index=False, float_format="%.10g")
-    sens.to_csv(paths["sensitivity_output"], index=False, float_format="%.10g")
-
-    if primary_res["dunn"]:
-        dunn = pd.DataFrame(primary_res["dunn"])
-        dunn.to_csv(paths["dunn_output"], index=False, float_format="%.10g")
-
-    res = primary_res
-    L = [
-        "=== BENCHMARK EXPERIMENT LOG (real data) ===",
-        f"Experiment Name: {exp['name']}",
-        f"Posts in file: {len(raw)} | completeness (views, likes, comments): {comp:.1%}",
-        f"Primary analysis: n_TikTok={res['n'][0]}, n_Instagram={res['n'][1]}  (views >= {dp['min_views']})",
-        f"Alpha: {alpha} | bootstrap resamples: {n_boot} | seed: {seed}",
-        "-" * 40,
-        "PLATFORM  mean log(ER_view) | SD | median ER (%)",
-    ]
-    for _, r in summary.iterrows():
-        L.append(f"  - {r['platform']}: {r['mean_log_er']:.4f} | {r['sd_log_er']:.4f} | {r['median_er_pct']:.2f}%")
-    L += [
-        "-" * 40,
-        f"Welch F({res['df1']:.0f}, {res['df2']:.1f}) = {res['f_statistic']:.4f}, p = {res['p_value']:.4f}",
-        f"Eta-squared: {res['eta_squared']:.4f}",
-        f"H0 rejected (p < alpha): {res['hypothesis_rejected']}",
-    ]
-    if len(res["n"]) == 2:
-        L += [
-            f"Mean difference (TikTok - Instagram), log scale: {res['mean_diff']:.4f}, "
-            f"95% bootstrap CI [{res['diff_ci_low']:.4f}, {res['diff_ci_high']:.4f}]",
-            f"Mann-Whitney U = {res['mwu_u']:.1f}, p = {res['mwu_p']:.4f}, rank-biserial r = {res['rank_biserial']:.3f}",
-            f"Brown-Forsythe test of equal spread: F = {res['bf_stat']:.3f}, p = {res['bf_p']:.4f}",
-        ]
-    L += [
-        f"Kruskal-Wallis H = {kw['h_statistic']:.4f}, p = {kw['p_value']:.4f}, "
-        f"epsilon-squared = {kw['epsilon_squared']:.4f}",
-    ]
-    if len(res["dunn"]) == 0:
-        L.append("Dunn-Bonferroni post-hoc: not applicable for k = 2")
-    else:
-        L.append("Dunn-Bonferroni pairwise comparisons:")
-        for row in res["dunn"]:
-            L.append(
-                f"  - {row['platform_a']} vs {row['platform_b']}: "
-                f"raw p={row['raw_p_value']:.4f}, adjusted p={row['bonferroni_p_value']:.4f}, "
-                f"significant={row['significant']}"
-            )
-    L += ["-" * 40, "SENSITIVITY (Welch p | Mann-Whitney p | n TikTok / n Instagram):"]
-    for _, r in sens.iterrows():
-        L.append(f"  - {r['scenario']}: {r['welch_p']:.4f} | {r['mwu_p']:.4f} | {r['n_tiktok']} / {r['n_instagram']}")
-    L.append("=" * 40)
-    with open(paths["log_output"], "w", encoding="utf-8") as f:
-        f.write("\n".join(L) + "\n")
-    print("\n".join(L))
-    print(f"[+] Results recorded to: {paths['log_output']}")
+    from three_platform import run
+    run()
 
 
 if __name__ == "__main__":
