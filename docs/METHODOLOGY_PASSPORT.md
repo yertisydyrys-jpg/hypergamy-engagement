@@ -13,7 +13,7 @@ The real RQ2 dataset contains 104 public short videos collected from hashtag-exp
 80 TikTok posts and 24 Instagram posts, captured on 2026-12-15. YouTube was not collected.
 The source is scraper/exporter data with manual topic review, not official API or random sampling.
 
-The primary complete-case rule requires views of at least 100 and non-missing
+The post hoc primary complete-case rule requires views of at least 100 and non-missing
 views, likes, and comments. It retains 78 TikTok and 21 Instagram posts.
 
 The outcome is:
@@ -49,7 +49,6 @@ The real-data run gives:
 - Mean difference (TikTok - Instagram): `-0.0186`
 - Bootstrap 95% CI: `[-0.2777, 0.2377]`
 
-These numbers are from the code run, not simulated or interpolated.
 
 ## 5. Hypotheses and Interpretation
 

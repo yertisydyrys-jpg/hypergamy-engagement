@@ -5,7 +5,7 @@ Usage:  python src/prepare_real_data.py path/to/Hypergamy_Real_Data_TikTok_Insta
 Reads the sheet "Объединённые данные" (the curated analysis table; the other sheets are archives,
 candidates for manual review or duplicates and must not be added to it) and writes a minimal,
 privacy-conscious CSV: metrics, dates, hashtags, topic and URL. Captions and creator handles are NOT
-copied to the public repository.  The workbook itself is not part of the repository.
+copied as separate columns. Retained post URLs may contain public usernames.
 """
 import sys
 from pathlib import Path

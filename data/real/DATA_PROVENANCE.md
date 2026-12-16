@@ -9,7 +9,7 @@ TikTok and Instagram hashtag collection exports and manual topic review: 80 TikT
 - Sources: hashtag-export data from TikTok and Instagram collection/scraper exports.
 - Selection: posts associated with `#hypergamy` or related hashtag searches and topic-checked
   for relevance. Thirteen posts are marked `Needs Content Review`.
-- Public posts only. Captions and creator handles are not stored; post URLs are retained.
+- Public posts only. No caption or creator columns are exported. Retained post URLs may include public usernames.
 - Every row is a snapshot for one collection date. Engagement counts may change over time.
 
 ## Schema
