@@ -95,3 +95,38 @@ comment text or creator columns are exported.
 ## License
 
 [MIT](LICENSE)
+
+## Optional YouTube collection (outside the analysis)
+
+See the [prospective protocol](data/real/DATA_PROVENANCE.md). Enable YouTube Data
+API v3 and configure `YOUTUBE_API_KEY` in a private environment secret. Never
+paste a credential into a command, file, chat or commit. Install the optional
+packages only in the environment used to collect videos.
+
+```sh
+python -m pip install isodate google-api-python-client
+python src/collect_youtube_api.py collect
+python src/collect_youtube_api.py report
+```
+
+1. Inspect the ignored `youtube_review_LOCAL.csv` at the project root. Keep
+   UTF-8 CSV with its original header. Do not edit IDs, URLs or titles. Open each
+   link, delete off-topic rows and set `topic` to exactly one of the following.
+   The collector leaves it blank, with no automatic guess.
+   - `Female Perspectives on Hypergamy`
+   - `Male Perspectives on Hypergamy`
+   - `Neutral/Analytical`
+2. Run `python src/collect_youtube_api.py report`. This is offline. Removed rows
+   count as off-topic. Run `python src/collect_youtube_api.py refill` to search
+   for replacements after labelling all retained rows. Review the new blank
+   rows and repeat as needed. The search stops on a changed prefix. If there
+   are too few eligible videos, report the actual shortfall.
+3. Only after the reviewer confirms the selection, run
+   `python src/collect_youtube_api.py finalize --confirm-review`. The script
+   refuses blank or unknown labels and never updates `posts.csv`. Inspect
+   `data/real/youtube_posts.csv` before any separate decision to merge.
+
+The candidate and skipped-position logs (`data/real/youtube_candidates.csv`
+and `data/real/youtube_skipped.csv`) and the separate final export are ignored
+by Git. Back up your local review before editing. Do not rerun `collect` over
+existing files. No review sheet or API credentials enter the Docker image.

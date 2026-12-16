@@ -2,7 +2,10 @@
 !requirements.txt
 !run.sh
 !src/
-!src/*.py
+src/*
+!src/main.py
+!src/process_data.py
+!src/visualize.py
 !configs/
 !configs/config.yaml
 !data/
