@@ -43,3 +43,7 @@ Thumbs.db
 *.xlsx
 *.xls
 youtube_review_LOCAL.csv
+/data/real/youtube_candidates.csv
+/data/real/youtube_skipped.csv
+/data/real/youtube_posts.csv
+*.csv.tmp
