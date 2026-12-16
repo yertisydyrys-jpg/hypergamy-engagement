@@ -1,0 +1,3 @@
+platform,collected_at,posts,incomplete,below_threshold_complete,primary,pending_review,min_log_er,max_log_er,min_views,epsilon,min_age_sensitivity,alpha,bootstrap_resamples,seed
+TikTok,2026-12-15,80,0,2,78,10,-6.479807638,-1.145853634,100,1e-05,7,0.05,10000,42
+Instagram,2026-12-15,24,3,0,21,2,-3.385843842,-2.292090824,100,1e-05,7,0.05,10000,42

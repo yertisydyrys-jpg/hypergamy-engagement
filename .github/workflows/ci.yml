@@ -11,6 +11,6 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt pytest
       - run: pytest -q
-      - run: python src/main.py && python src/process_data.py && python src/visualize.py
+      - run: sh run.sh
       - name: Processed outputs must match the committed ones
         run: git diff --exit-code data/processed results/log.txt
