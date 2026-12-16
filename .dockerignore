@@ -4,6 +4,7 @@
 !src/
 src/*
 !src/main.py
+!src/three_platform.py
 !src/process_data.py
 !src/visualize.py
 !configs/

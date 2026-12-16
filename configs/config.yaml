@@ -20,6 +20,7 @@ data_processing:
   platforms:
     - "TikTok"
     - "Instagram"
+    - "YouTube"
 
 metrics:
   primary: "log_er_view"

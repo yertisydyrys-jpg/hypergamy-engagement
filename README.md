@@ -1,172 +1,76 @@
 # Algorithmic Amplification of Gender Discourses: Hypergamy Engagement Benchmark
 
-**Authors:** Yertis Ydyrys and Tazhimuratov Shokhriyor
-**Repository:** `hypergamy-engagement`
-**License:** MIT
+Authors: Yertis Ydyrys and Tazhimuratov Shokhriyor.
 
-## Research question and data
+## Research questions
+RQ2: Does engagement with hypergamy-related content differ across social media platforms? H0: equal mean log ER. H1: both TikTok and Instagram exceed YouTube long-form. RQ1 and RoBERTa remain future work.
 
-RQ2 asks whether mean log engagement differs between platforms for posts about
-hypergamy. The unit is a public video. TikTok and Instagram hashtag collector
-exports for `#hypergamy` underwent manual topic review. The snapshot on 2026-12-15
-contains 80 TikTok and 24 Instagram posts. We treat Instagram videos as Reels.
-Some posts still need review. [Source and schema](data/real/DATA_PROVENANCE.md).
+## Data and methods
+[Provenance](data/real/DATA_PROVENANCE.md). 154 real posts; primary 146. ER=(likes+comments)/views; log ER=ln(ER+1e-5). Complete cases, views >=100; Welch ANOVA, Kruskal–Wallis, Brown–Forsythe, Dunn-Bonferroni, directional Welch tests (Bonferroni across two), percentile bootstrap 10,000, seed 42, alpha .05. Eta-squared is descriptive between/total SS; rank epsilon-squared is H/(N-1). Pairwise Hedges g uses pooled SD; rank-biserial from U. Bootstrap intervals are marginal; directional simultaneous lower bounds use Bonferroni. H1 supported in all four scenarios, not causal evidence.
 
-The outcome is `ln((likes + comments) / views + 1e-5)`. We exclude three Instagram
-posts with missing metrics and two TikTok posts below the post hoc minimum of
-100 views. All retained posts have equal weight. No text classifier was trained
-(RQ1). **H1, higher engagement on short formats than long-form YouTube, remains
-untested** because the snapshot contains no YouTube observations.
-
-## Reproduce from the repository root
-
-Use Python 3.11.9. Activate a fresh virtual environment, then run the last line
-again whenever you want to regenerate the log, tables and figure.
-
-```sh
-python -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements.txt pytest
-pytest -q
-sh run.sh
-```
-
-On Windows, use Git Bash with `source .venv/Scripts/activate`. Docker runs the
-same analysis without local Python. The first command prints results. The second
-also writes outputs to the host (POSIX shell).
-
-```sh
-docker build -t hypergamy-benchmark . && docker run --rm hypergamy-benchmark
-docker run --rm -v "$PWD/data/processed:/app/data/processed" -v "$PWD/results:/app/results" -v "$PWD/reports/figures:/app/reports/figures" hypergamy-benchmark
-```
-
-No API credentials or private spreadsheets are needed. Check reproducibility
-with `git diff --exit-code -- data/processed results/log.txt`.
+## Reproduce
+Install `pip install -r requirements.txt pytest`, then `sh run.sh`; tests: `pytest -q`. Docker: `docker build -t hypergamy-benchmark . && docker run --rm hypergamy-benchmark`.
 
 ## Results
 
-| Platform | n | Median ER | Mean log(ER) | SD log(ER) |
-| :--- | ---: | ---: | ---: | ---: |
-| TikTok | 78 | 9.03% | -2.7236 | 1.0361 |
-| Instagram | 21 | 6.79% | -2.7051 | 0.2833 |
+### Summary
+| platform | n | median_views | median_er_pct | mean_log_er | sd_log_er | median_log_er | scenario |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| TikTok | 78 | 203300 | 9.033925 | -2.7236139 | 1.0361091 | -2.4040762 | primary |
+| Instagram | 21 | 190891 | 6.7876565 | -2.7050555 | 0.2833426 | -2.6899171 | primary |
+| YouTube | 47 | 12651 | 3.3621868 | -3.4308344 | 0.56756027 | -3.3922812 | primary |
 
-- Welch `F(1, 96.9) = 0.0196`, `p = 0.8890`, `eta^2 = 0.0001`.
-- Mann-Whitney `p = 0.1541`; rank-biserial `r = 0.204`.
-- Mean difference (TikTok - Instagram): `-0.0186` log points, bootstrap 95% CI `[-0.2777, 0.2377]`.
-- Kruskal–Wallis H = 2.0432, p = 0.1529. No Dunn comparisons with two groups.
-- Brown–Forsythe p = 0.0019. Log rates vary more in the TikTok sample.
+### Sensitivity
+| scenario | n_tiktok | n_instagram | n_youtube | welch_F | df1 | df2 | welch_p | eta_squared | kruskal_h | kruskal_p | epsilon_squared | bf_F | bf_p | h1_supported |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| primary | 78 | 21 | 47 | 26.265262 | 2 | 88.157236 | 1.1274914e-09 | 0.13995265 | 32.641317 | 8.1663503e-08 | 0.22511253 | 8.5445858 | 0.00031235377 | True |
+| all_complete | 80 | 21 | 49 | 26.740717 | 2 | 92.880497 | 6.7279652e-10 | 0.07212495 | 32.845894 | 7.3723299e-08 | 0.22044224 | 5.9406543 | 0.0033034876 | True |
+| age_7 | 64 | 19 | 46 | 24.103194 | 2 | 77.956954 | 7.0867211e-09 | 0.12821721 | 27.645604 | 9.9273508e-07 | 0.21598128 | 7.313664 | 0.00098844308 | True |
+| exclude_review | 68 | 19 | 47 | 23.272356 | 2 | 81.238697 | 1.022601e-08 | 0.13068122 | 29.64576 | 3.6517838e-07 | 0.22290045 | 8.3393554 | 0.00038989522 | True |
 
-![Each dot is an observed post and each diamond a platform mean](reports/figures/fig3_real_engagement.png)
+### Dunn
+| scenario | platform_a | platform_b | z_statistic | raw_p_value | bonferroni_p_value | significant | rank_biserial |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| primary | TikTok | Instagram | 0.46435234 | 0.64239533 | 1 | False | 0.2039072 |
+| primary | TikTok | YouTube | 5.5936938 | 2.2228881e-08 | 6.6686644e-08 | True | 0.53682488 |
+| primary | Instagram | YouTube | 3.5002296 | 0.0004648575 | 0.0013945725 | True | 0.76089159 |
 
-Welch's test does not reject equal means. The interval spans differences in both
-directions. These data do not establish equivalence. The rank tests compare
-distributions and should not be interpreted as simple median tests under unequal spread.
+### H1
+| scenario | platform_a | platform_b | t | df | mean_diff | hedges_g | bootstrap_low | bootstrap_high | simultaneous_lower | p | adjusted_p | supported |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| primary | TikTok | YouTube | 4.9254288 | 122.09961 | 0.70722057 | 0.78956953 | 0.42393955 | 0.98204083 | 0.42298089 | 1.3359266e-06 | 2.6718531e-06 | True |
+| primary | Instagram | YouTube | 7.0240157 | 65.066756 | 0.72577892 | 1.4383429 | 0.51982713 | 0.92634173 | 0.51942226 | 7.829548e-10 | 1.5659096e-09 | True |
 
-### Sensitivity to inclusion rules
+### Bootstrap
+| scenario | platform | metric | low | high |
+| --- | --- | --- | --- | --- |
+| primary | TikTok | mean_log_er | -2.9572514 | -2.5024845 |
+| primary | TikTok | median_er_pct | 6.7020785 | 11.06106 |
+| primary | Instagram | mean_log_er | -2.826629 | -2.5894874 |
+| primary | Instagram | median_er_pct | 6.043956 | 7.9582032 |
+| primary | YouTube | mean_log_er | -3.5892572 | -3.2709852 |
+| primary | YouTube | median_er_pct | 2.8161237 | 3.746802 |
 
-| Rule | TikTok / Instagram | Welch p |
-| --- | ---: | ---: |
-| primary (complete cases, views >= 100) | 78 / 21 | 0.8890 |
-| all complete cases (no view threshold) | 80 / 21 | 0.4406 |
-| views >= 100 and age >= 7 days | 64 / 19 | 0.4436 |
-| views >= 100, drop 'Needs Content Review' | 68 / 19 | 0.8246 |
+## Figures
 
-## Evidence map
+![fig1_er_distribution](reports/figures/fig1_er_distribution.png) ([PDF](reports/figures/fig1_er_distribution.pdf))
 
-| Paper component | Reproducible source |
-| --- | --- |
-| Data and exclusions | [Sample flow](data/processed/real_sample_flow.csv), [selection rules](configs/config.yaml) |
-| Descriptive statistics | [Platform summary](data/processed/real_engagement_summary.csv) |
-| Hypothesis tests and percentile bootstrap (10,000 resamples, seed 42) | [Analysis](src/main.py), [log](results/log.txt) |
-| Sensitivity | [Scenario estimates and intervals](data/processed/real_sensitivity.csv) |
-| Engagement figure | [Plot code](src/visualize.py), [PDF](reports/figures/fig3_real_engagement.pdf) |
+![fig2_bootstrap_ci](reports/figures/fig2_bootstrap_ci.png) ([PDF](reports/figures/fig2_bootstrap_ci.pdf))
 
-## Limits and privacy
+![fig3_real_engagement](reports/figures/fig3_real_engagement.png) ([PDF](reports/figures/fig3_real_engagement.pdf))
 
-Hashtag search selects a non-random subset. Sample sizes differ, counts can be
-rounded, and posts have different ages at the single snapshot. Repeated creators
-may violate independence. Neither exposure nor ranking was observed, so platform
-differences cannot identify causal amplification by a recommendation system.
+![fig4_sensitivity](reports/figures/fig4_sensitivity.png) ([PDF](reports/figures/fig4_sensitivity.pdf))
 
-The file retains public post URLs, which can contain usernames. Do not treat
-it as anonymous. Keep source spreadsheets and review files private. No captions,
-comment text or creator columns are exported.
+## Limitations
+Nonrandom samples, platform/format confounding, different collection dates and view definitions, missing topic labels on YouTube, age and rounded counts, potential dependence between posts. No causal claims. Exclusion of Needs Content Review cannot assess missing YouTube topic labels.
 
-## Optional YouTube collection (outside the analysis)
+## Evidence
+[Log](results/log.txt), [sample flow](data/processed/real_sample_flow.csv), [legacy replication](data/processed/real_legacy.csv).
 
-Read the [prospective protocol](data/real/DATA_PROVENANCE.md). Enable YouTube Data
-API v3 and use a restricted API key. Never paste a credential into a command,
-file, chat or commit. Choose one collection route per snapshot.
-
-### GitHub Actions with a private local review
-
-In repository Settings → Secrets and variables → Actions, set the repository
-secret `YOUTUBE_API_KEY`. Only the collection step in the manually dispatched
-workflow receives it. Regular CI tests run offline with no API credentials.
-Use a GitHub CLI session with permission to run Actions and read artifacts.
-Start the workflow from the repository root on the computer used for review.
-
-```sh
-python -m pip install -r requirements-actions.txt
-python src/youtube_actions.py collect
-```
-
-Keep the terminal open. The client creates a one-time key pair in memory.
-GitHub receives the public part, encrypts the records with a libsodium sealed
-box and uploads only ciphertext for one day. The client downloads the result,
-decrypts it locally and writes the ignored CSV files. Closing the client loses
-the decryption key and requires a fresh run. If automatic download fails, keep
-the client open. Within 15 minutes download the `youtube-encrypted` ZIP from
-the displayed run and place it in the repository root under the exact name
-printed by the client (`youtube-<run_id>.zip`). The client reads it without
-extracting files to disk. Do not rerun the job from the Actions website. No commit is created. For additional candidates after review
-use `python src/youtube_actions.py refill`. This sends only the retained counts
-and ordered fingerprints of previous video IDs for rank and duplicate checks.
-
-### Local API access
-
-Configure `YOUTUBE_API_KEY` in the local process environment. Install the optional
-packages only in the environment used to collect videos.
-
-```sh
-python -m pip install -r requirements-collect.txt
-python check_youtube_api.py
-python src/collect_youtube_api.py collect
-```
-
-The standalone check uses `videos.list` and writes no files. Collection uses
-`search.list` and `videos.list` and prints a summary. Both read the key from
-the process environment and send it in the Google API header over HTTPS.
-If the variable is missing, they stop before contacting Google. The optional
-PySocks dependency enables proxy support for httplib2. Where a custom CA is
-required, set `SSL_CERT_FILE` to the trusted CA bundle and keep TLS verification
-enabled.
-
-### Review and export (both routes)
-
-1. Inspect the ignored `youtube_review_LOCAL.csv` at the project root. Keep
-   UTF-8 CSV with its original header. Do not edit IDs, URLs or titles. Open each
-   link, delete off-topic rows and set `topic` to exactly one of the following.
-   The collector leaves it blank, with no automatic guess.
-   - `Female Perspectives on Hypergamy`
-   - `Male Perspectives on Hypergamy`
-   - `Neutral/Analytical`
-2. Run `python src/collect_youtube_api.py report`. This is offline. Removed rows
-   count as off-topic. After labelling all retained rows use the refill command
-   for the chosen route (`python src/collect_youtube_api.py refill` for local API
-   access). Review the new blank
-   rows and repeat as needed. The search stops on a changed prefix. If there
-   are too few eligible videos, report the actual shortfall.
-3. Only after the reviewer confirms the selection, run
-   `python src/collect_youtube_api.py finalize --confirm-review`. The script
-   refuses blank or unknown labels and never updates `posts.csv`. Inspect
-   `data/real/youtube_posts.csv` before any separate decision to merge.
-
-The candidate and skipped-position logs (`data/real/youtube_candidates.csv`
-and `data/real/youtube_skipped.csv`) and the separate final export are ignored
-by Git. Back up your local review before editing. Do not rerun `collect` over
-existing files. No review sheet or API credentials enter the Docker image.
-
-## License
-
-[MIT](LICENSE)
+- [real_bootstrap_ci.csv](data/processed/real_bootstrap_ci.csv)
+- [real_dunn_bonferroni.csv](data/processed/real_dunn_bonferroni.csv)
+- [real_engagement_summary.csv](data/processed/real_engagement_summary.csv)
+- [real_h1_comparisons.csv](data/processed/real_h1_comparisons.csv)
+- [real_legacy.csv](data/processed/real_legacy.csv)
+- [real_sample_flow.csv](data/processed/real_sample_flow.csv)
+- [real_sensitivity.csv](data/processed/real_sensitivity.csv)

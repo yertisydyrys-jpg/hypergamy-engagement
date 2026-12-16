@@ -32,16 +32,16 @@ def groups(primary):
 
 def test_input(raw):
     assert raw.url.is_unique and raw.post_id.is_unique
-    assert raw.platform.value_counts().to_dict() == {"TikTok": 80, "Instagram": 24}
-    assert set(raw.collected_at) == {"2026-12-15"}
+    assert raw.platform.value_counts().to_dict() == {"TikTok": 80, "Instagram": 24, "YouTube": 50}
+    assert set(raw.collected_at) == {"2026-12-15", "2026-12-16"}
     assert analysis.completeness(raw) >= .95
 
 
 def test_sample_flow(raw):
     flow = audit(raw, analysis.load_config()).set_index("platform")
     assert (flow.posts == flow.incomplete + flow.below_threshold_complete + flow.primary).all()
-    assert flow.incomplete.to_dict() == {"TikTok": 0, "Instagram": 3}
-    assert flow.primary.to_dict() == {"TikTok": 78, "Instagram": 21}
+    assert flow.incomplete.to_dict() == {"TikTok": 0, "Instagram": 3, "YouTube": 1}
+    assert flow.primary.to_dict() == {"TikTok": 78, "Instagram": 21, "YouTube": 47}
 
 
 def test_primary_filter(raw, primary):
@@ -65,7 +65,7 @@ def test_effect_size(primary, groups):
     result = analysis.run_hypothesis_test(primary, ["TikTok", "Instagram"])
     within = sum(((x - x.mean())**2).sum() for x in groups)
     assert result["eta_squared"] == pytest.approx(1 - within / np.sum(
-        (primary.log_er_view - primary.log_er_view.mean())**2))
+        (primary.loc[primary.platform != "YouTube", "log_er_view"] - primary.loc[primary.platform != "YouTube", "log_er_view"].mean())**2))
     assert not result["hypothesis_rejected"]
     assert not result["dunn"]
 
@@ -89,6 +89,19 @@ def test_rank_and_spread(primary, groups):
     ({"min_views": 100, "drop_unreviewed": True}, .8246),
 ])
 def test_sensitivity(raw, filters, expected):
-    sample = analysis.calculate_metrics(analysis.select(raw, **filters))
+    sample = analysis.calculate_metrics(analysis.select(raw[raw.platform != "YouTube"], **filters))
     groups = [g.log_er_view.to_numpy() for _, g in sample.groupby("platform")]
     assert analysis.welch_anova(groups)[1] == pytest.approx(expected, abs=.00005)
+
+
+def test_three_platform(primary):
+    from three_platform import directed
+    ps=['TikTok','Instagram','YouTube']
+    r=analysis.run_hypothesis_test(primary,ps)
+    assert r['n']==[78,21,47]
+    assert len(r['dunn'])==3
+    assert r['p_value']==pytest.approx(1.1274914e-9,rel=1e-6)
+    for x in directed(primary,ps):
+        a=primary.loc[primary.platform==x['platform_a'],'log_er_view']; b=primary.loc[primary.platform=='YouTube','log_er_view']
+        assert x['adjusted_p']==pytest.approx(2*stats.ttest_ind(a,b,equal_var=False,alternative='greater').pvalue)
+        assert x['supported']
