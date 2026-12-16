@@ -167,4 +167,28 @@ The project has passed 28 automated tests locally and the complete analysis pipe
 
 The benchmark uses controlled, simulated server response profiles and directly measured HTTP execution times. It does not measure production social media API performance.
 
-The observational engagement study and the controlled infrastructure benchmark are separate experiments. Performance results should not be interpreted as evidence about engagement behavior or recommendation algorithms.
+The observational engagement study and the controlled infrastructure benchmark are separate experiments. Performance results should not be interpreted as evidence about engagement behavior or recommendation algorithms.## Engagement Rate Sensitivity Analysis
+
+To assess the robustness of the observational findings, three engagement definitions were evaluated across four logarithmic offsets using the primary sample of 146 publications.
+
+| Engagement definition | H1 supported |
+|---|---:|
+| Likes + Comments | 4/4 |
+| Likes only | 4/4 |
+| Comments only | 0/4 |
+
+The primary finding is robust to the tested logarithmic offsets but depends on the engagement definition. Comments-only engagement exhibits an opposite descriptive direction.
+
+### Reproduction
+
+- Run: `python src/er_sensitivity.py`
+- Tests: `python -m pytest tests/test_er_sensitivity.py -v`
+
+### Resources
+
+- [Sensitivity methodology](docs/ER_SENSITIVITY.md)
+- [Analysis source code](src/er_sensitivity.py)
+- [Complete statistical results](data/processed/real_er_sensitivity.csv)
+- [Automated tests](tests/test_er_sensitivity.py)
+
+The analysis is integrated into the Docker reproduction pipeline. All 36 project tests passed locally, and the Docker pipeline completed successfully.

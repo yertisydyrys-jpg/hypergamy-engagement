@@ -28,3 +28,4 @@ data/benchmark/*
 data/benchmark/raw/*
 !data/benchmark/raw/benchmark_full.jsonl
 !data/benchmark/raw/benchmark_full.metadata.json
+!src/er_sensitivity.py
