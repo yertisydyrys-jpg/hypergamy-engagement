@@ -18,3 +18,13 @@ data/real/*
 **/*.xls
 **/youtube_review_LOCAL.csv
 .env*
+!src/benchmark.py
+!src/benchmark_analysis.py
+!src/benchmark_visualize.py
+!src/mock_api_server.py
+!data/benchmark/
+data/benchmark/*
+!data/benchmark/raw/
+data/benchmark/raw/*
+!data/benchmark/raw/benchmark_full.jsonl
+!data/benchmark/raw/benchmark_full.metadata.json

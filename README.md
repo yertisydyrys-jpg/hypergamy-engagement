@@ -74,3 +74,97 @@ Nonrandom samples, platform/format confounding, different collection dates and v
 - [real_legacy.csv](data/processed/real_legacy.csv)
 - [real_sample_flow.csv](data/processed/real_sample_flow.csv)
 - [real_sensitivity.csv](data/processed/real_sensitivity.csv)
+## Controlled Mock API Performance Benchmark
+
+The repository includes a controlled HTTP performance benchmark that complements the observational engagement study.
+
+Unlike the previous synthetic benchmark, execution times are measured directly through HTTP requests to a local mock API server.
+
+### Experimental Design
+
+| Parameter | Configuration |
+|---|---|
+| Collection strategies | Sequential, Thread Pool, Async I/O |
+| Concurrent workers | 4, 8, 16 |
+| Batch sizes | 100, 300, 500 |
+| Warm-up runs per configuration | 3 |
+| Evaluation runs per configuration | 10 |
+| Total experimental runs | 273 |
+| Total HTTP requests | 81,900 |
+| Evaluation requests | 63,000 |
+| Bootstrap resamples | 10,000 |
+| Random seed | 42 |
+| Significance level | 0.05 |
+| Multiple testing correction | Bonferroni |
+
+### Key Results
+
+For a batch of 500 requests, using 16 workers for concurrent methods:
+
+| Metric | Sequential | Thread Pool | Async I/O |
+|---|---:|---:|---:|
+| Median batch time (s) | 39.804 | 2.567 | 2.532 |
+| Throughput (requests/s) | 12.561 | 194.753 | 197.490 |
+| P95 latency (ms) | 119.589 | 120.134 | 117.902 |
+| P99 latency (ms) | 123.434 | 124.152 | 121.786 |
+| Error rate | 1.7% | 1.7% | 1.7% |
+
+Async I/O achieved a median paired batch-time reduction of approximately 75.0–93.7% relative to sequential execution.
+
+After Bonferroni correction:
+
+- Async I/O vs Sequential: 9 of 9 significant comparisons.
+- Async I/O vs Thread Pool: 4 of 9 significant comparisons.
+
+Concurrency provides the dominant performance improvement. The additional benefit of asynchronous execution over thread-based concurrency is comparatively small and configuration-dependent.
+
+### Benchmark Visualization
+
+![Benchmark throughput](reports/figures/benchmark_fig1_throughput.png)
+
+![Benchmark latency](reports/figures/benchmark_fig2_latency.png)
+
+![Benchmark speedup](reports/figures/benchmark_fig3_speedup.png)
+
+![Paired bootstrap confidence intervals](reports/figures/benchmark_fig4_paired_ci.png)
+
+### Reproducibility
+
+Install dependencies and run automated tests:
+
+```bash
+pip install -r requirements.txt pytest
+python -m pytest -q
+```
+
+Reproduce benchmark analysis from archived measurements:
+
+```bash
+python src/benchmark_analysis.py
+python src/benchmark_visualize.py
+```
+
+Reproduce the complete research analysis using Docker:
+
+```bash
+docker build -t hypergamy-benchmark .
+docker run --rm hypergamy-benchmark
+```
+
+The project has passed 28 automated tests locally and the complete analysis pipeline has been successfully executed inside a Linux Docker container.
+
+### Benchmark Resources
+
+- [Experimental methodology](docs/BENCHMARK_METHODOLOGY.md)
+- [Raw measurements](data/benchmark/raw/benchmark_full.jsonl)
+- [Experimental metadata](data/benchmark/raw/benchmark_full.metadata.json)
+- [Statistical summary](data/benchmark/processed/benchmark_summary.csv)
+- [Statistical comparisons](data/benchmark/processed/benchmark_comparisons.csv)
+- [Benchmark implementation](src/benchmark.py)
+- [Mock API server](src/mock_api_server.py)
+
+### Limitations
+
+The benchmark uses controlled, simulated server response profiles and directly measured HTTP execution times. It does not measure production social media API performance.
+
+The observational engagement study and the controlled infrastructure benchmark are separate experiments. Performance results should not be interpreted as evidence about engagement behavior or recommendation algorithms.
