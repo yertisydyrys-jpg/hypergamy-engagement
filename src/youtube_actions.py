@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import time
 from pathlib import Path
+from zipfile import BadZipFile, ZipFile
 
 from nacl.public import PrivateKey, PublicKey, SealedBox
 
@@ -68,10 +69,34 @@ def dispatch(inputs):
     raise yt.ReviewError("Timed out waiting for GitHub Actions. Check the run before retrying.")
 
 
+def wait_for_zip(run_id, timeout=900):
+    """Keep the one-time private key alive while the user downloads the original ZIP."""
+    name = f"youtube-{run_id}.zip"
+    path = yt.ROOT / name
+    print(f"Automatic download failed. Do not rerun collection or close this process. "
+          f"Download the {ARTIFACT} ZIP from the Actions run and save it "
+          f"as {name} in the repository root within {timeout // 60} minutes.", flush=True)
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            with ZipFile(path) as archive:
+                if (archive.namelist() != ["youtube.sealed"] or
+                        archive.getinfo("youtube.sealed").file_size > 25 * 1024 * 1024):
+                    raise yt.ReviewError("Unexpected artifact contents. No review files written.")
+                return archive.read("youtube.sealed")
+        except (FileNotFoundError, BadZipFile, PermissionError):
+            # Browsers can create the file before the download has completed.
+            time.sleep(2)
+    raise yt.ReviewError("Timed out waiting for the encrypted ZIP. No review files written.")
+
+
 def download(run_id):
-    with tempfile.TemporaryDirectory(dir=yt.ROOT) as folder:
-        gh("run", "download", str(run_id), "--repo", REPO, "--name", ARTIFACT, "--dir", folder)
-        return (Path(folder) / "youtube.sealed").read_bytes()
+    try:
+        with tempfile.TemporaryDirectory(dir=yt.ROOT) as folder:
+            gh("run", "download", str(run_id), "--repo", REPO, "--name", ARTIFACT, "--dir", folder)
+            return (Path(folder) / "youtube.sealed").read_bytes()
+    except (yt.ReviewError, subprocess.TimeoutExpired, FileNotFoundError):
+        return wait_for_zip(run_id)
 
 
 def collect(action):

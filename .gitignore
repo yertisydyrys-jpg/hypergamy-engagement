@@ -50,3 +50,4 @@ youtube_review_LOCAL.csv
 
 # Short-lived encrypted Actions artifact
 /youtube.sealed
+/youtube-*.zip

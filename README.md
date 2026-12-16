@@ -115,8 +115,11 @@ Keep the terminal open. The client creates a one-time key pair in memory.
 GitHub receives the public part, encrypts the records with a libsodium sealed
 box and uploads only ciphertext for one day. The client downloads the result,
 decrypts it locally and writes the ignored CSV files. Closing the client loses
-the decryption key and requires a fresh run. Do not rerun the job from the
-Actions website. No commit is created. For additional candidates after review
+the decryption key and requires a fresh run. If automatic download fails, keep
+the client open. Within 15 minutes download the `youtube-encrypted` ZIP from
+the displayed run and place it in the repository root under the exact name
+printed by the client (`youtube-<run_id>.zip`). The client reads it without
+extracting files to disk. Do not rerun the job from the Actions website. No commit is created. For additional candidates after review
 use `python src/youtube_actions.py refill`. This sends only the retained counts
 and ordered fingerprints of previous video IDs for rank and duplicate checks.
 

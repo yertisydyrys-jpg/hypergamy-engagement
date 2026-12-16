@@ -100,3 +100,28 @@ def test_changed_ranks_stop_before_new_measurements():
     with pytest.raises(yt.ReviewError, match="Search order changed"):
         yt.extend(api, lambda _: {"items": [{"id": {"videoId": "b"}}]}, [], [], [], previous)
     api.videos.assert_not_called()
+
+
+def test_failed_download_reads_same_run_without_redispatch(monkeypatch, tmp_path):
+    from zipfile import ZipFile
+
+    monkeypatch.setattr(yt, "ROOT", tmp_path)
+    download = Mock(side_effect=yt.ReviewError("Forbidden"))
+    monkeypatch.setattr(remote, "gh", download)
+    ciphertext = os.urandom(128)
+    with ZipFile(tmp_path / "youtube-123.zip", "w") as archive:
+        archive.writestr("youtube.sealed", ciphertext)
+    assert remote.download(123) == ciphertext
+    download.assert_called_once()
+    assert not (tmp_path / "youtube.sealed").exists()
+
+
+def test_unexpected_archive_member_rejected(tmp_path, monkeypatch):
+    from zipfile import ZipFile
+
+    monkeypatch.setattr(yt, "ROOT", tmp_path)
+    with ZipFile(tmp_path / "youtube-456.zip", "w") as archive:
+        archive.writestr("unexpected.csv", b"")
+    with pytest.raises(yt.ReviewError, match="Unexpected artifact"):
+        remote.wait_for_zip(456)
+    assert not (tmp_path / "unexpected.csv").exists()
