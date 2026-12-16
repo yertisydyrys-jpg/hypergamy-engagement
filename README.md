@@ -92,15 +92,37 @@ The file retains public post URLs, which can contain usernames. Do not treat
 it as anonymous. Keep source spreadsheets and review files private. No captions,
 comment text or creator columns are exported.
 
-## License
-
-[MIT](LICENSE)
-
 ## Optional YouTube collection (outside the analysis)
 
-See the [prospective protocol](data/real/DATA_PROVENANCE.md). Enable YouTube Data
-API v3 and configure `YOUTUBE_API_KEY` in a private environment secret. Never
-paste a credential into a command, file, chat or commit. Install the optional
+Read the [prospective protocol](data/real/DATA_PROVENANCE.md). Enable YouTube Data
+API v3 and use a restricted API key. Never paste a credential into a command,
+file, chat or commit. Choose one collection route per snapshot.
+
+### GitHub Actions with a private local review
+
+In repository Settings → Secrets and variables → Actions, set the repository
+secret `YOUTUBE_API_KEY`. Only the collection step in the manually dispatched
+workflow receives it. Regular CI tests run offline with no API credentials.
+Use a GitHub CLI session with permission to run Actions and read artifacts.
+Start the workflow from the repository root on the computer used for review.
+
+```sh
+python -m pip install -r requirements-actions.txt
+python src/youtube_actions.py collect
+```
+
+Keep the terminal open. The client creates a one-time key pair in memory.
+GitHub receives the public part, encrypts the records with a libsodium sealed
+box and uploads only ciphertext for one day. The client downloads the result,
+decrypts it locally and writes the ignored CSV files. Closing the client loses
+the decryption key and requires a fresh run. Do not rerun the job from the
+Actions website. No commit is created. For additional candidates after review
+use `python src/youtube_actions.py refill`. This sends only the retained counts
+and ordered fingerprints of previous video IDs for rank and duplicate checks.
+
+### Local API access
+
+Configure `YOUTUBE_API_KEY` in the local process environment. Install the optional
 packages only in the environment used to collect videos.
 
 ```sh
@@ -117,6 +139,8 @@ PySocks dependency enables proxy support for httplib2. Where a custom CA is
 required, set `SSL_CERT_FILE` to the trusted CA bundle and keep TLS verification
 enabled.
 
+### Review and export (both routes)
+
 1. Inspect the ignored `youtube_review_LOCAL.csv` at the project root. Keep
    UTF-8 CSV with its original header. Do not edit IDs, URLs or titles. Open each
    link, delete off-topic rows and set `topic` to exactly one of the following.
@@ -125,8 +149,9 @@ enabled.
    - `Male Perspectives on Hypergamy`
    - `Neutral/Analytical`
 2. Run `python src/collect_youtube_api.py report`. This is offline. Removed rows
-   count as off-topic. Run `python src/collect_youtube_api.py refill` to search
-   for replacements after labelling all retained rows. Review the new blank
+   count as off-topic. After labelling all retained rows use the refill command
+   for the chosen route (`python src/collect_youtube_api.py refill` for local API
+   access). Review the new blank
    rows and repeat as needed. The search stops on a changed prefix. If there
    are too few eligible videos, report the actual shortfall.
 3. Only after the reviewer confirms the selection, run
@@ -138,3 +163,7 @@ The candidate and skipped-position logs (`data/real/youtube_candidates.csv`
 and `data/real/youtube_skipped.csv`) and the separate final export are ignored
 by Git. Back up your local review before editing. Do not rerun `collect` over
 existing files. No review sheet or API credentials enter the Docker image.
+
+## License
+
+[MIT](LICENSE)
